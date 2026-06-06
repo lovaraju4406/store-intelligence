@@ -1,0 +1,78 @@
+version: "3.9"
+
+services:
+
+  # ── Redis — live counters (current visitors, today totals) ──
+  redis:
+    image: redis:7-alpine
+    container_name: store_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - store_net
+
+  # ── FastAPI — REST API server ──
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: store_api
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=sqlite:///./data/store.db
+      - STORE_ID=ST1008
+      - STORE_NAME=Brigade_Bangalore
+      - SIMULATION_MODE=true
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data          # persist SQLite DB and CSV files
+      - ./app:/app/app            # live reload during dev
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store_net
+
+  # ── Pipeline — background video/simulation processor ──
+  pipeline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: store_pipeline
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DATABASE_URL=sqlite:///./data/store.db
+      - STORE_ID=ST1008
+      - SIMULATION_MODE=true
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data
+      - ./app:/app/app
+      - ./scripts:/app/scripts
+    depends_on:
+      redis:
+        condition: service_healthy
+    # In simulation mode: runs simulate_events.py
+    # In video mode:      runs run_pipeline.py <video_path>
+    command: python scripts/simulate_events.py
+    networks:
+      - store_net
+
+networks:
+  store_net:
+    driver: bridge

@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Environment / secrets
+.env
+
+# SQLite database
+*.db
+*.db-shm
+*.db-wal
+
+# YOLO model weights (large files — auto-downloaded on first run)
+*.pt
+*.onnx
+
+# Video files (large)
+data/videos/*.mp4
+data/videos/*.avi
+data/videos/*.mov
+!data/videos/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
